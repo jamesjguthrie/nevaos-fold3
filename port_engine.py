@@ -1434,6 +1434,17 @@ class PortEngine:
         src_dir = self.find_partition_subfolder(part_name)
         clean_fc, clean_fs = self.build_complete_erofs_configs(part_name, src_dir)
 
+        # Pre-clean any macOS metadata/junk files from src_dir in Python before running mkfs.erofs
+        # Note: Do NOT pass --exclude-regex to mkfs.erofs on Darwin as its internal regex engine
+        # leaks and segfaults (exit -11) when evaluating thousands of paths.
+        for root, dirs, files in os.walk(src_dir):
+            for f in files:
+                if f == ".DS_Store" or f.startswith("._"):
+                    try:
+                        (Path(root) / f).unlink(missing_ok=True)
+                    except Exception:
+                        pass
+
         Logger.info(f"Repacking partition '{part_name}' with mkfs.erofs (with SELinux contexts & fs_config)...")
 
         # Use standard lz4 compression and single-worker on macOS to prevent mkfs.erofs
@@ -1444,7 +1455,6 @@ class PortEngine:
             str(MKFS_EROFS_BIN),
             "--workers=1",
             "-z", comp_algo,
-            "--exclude-regex=(\\.DS_Store|\\._.*)",
         ]
         # System-as-Root is mounted at '/', whereas product/vendor/odm are mounted at '/<part_name>'
         if part_name != "system":
