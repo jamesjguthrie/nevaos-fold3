@@ -1447,14 +1447,15 @@ class PortEngine:
 
         Logger.info(f"Repacking partition '{part_name}' with mkfs.erofs (with SELinux contexts & fs_config)...")
 
-        # Use standard lz4 compression and single-worker on macOS to prevent mkfs.erofs
-        # multi-threaded buffer race conditions / segfaults (exit -11) on large binaries
+        # Use standard lz4 compression with 4KB physical clusters (-C 4096) and single-worker on macOS.
+        # This completely prevents mkfs.erofs multi-threaded and buffer fragmentation segfaults (exit -11).
         comp_algo = "lz4"
 
         cmd = [
             str(MKFS_EROFS_BIN),
             "--workers=1",
             "-z", comp_algo,
+            "-C", "4096",
         ]
         # System-as-Root is mounted at '/', whereas product/vendor/odm are mounted at '/<part_name>'
         if part_name != "system":
