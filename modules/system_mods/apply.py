@@ -750,8 +750,9 @@ def patch_semwifi_hotspot_usage(semwifi_jar: Path, apktool_jar: Path, java_bin: 
     if "classes.dex" not in entries:
         return False
     if (b"readSysfsUsage" in entries["classes.dex"] and
-        b"overall data is " in entries["classes.dex"]):
-        logger.info("  [-] semwifi-service.jar already contains clean Hotspot sysfs fallback & null guards")
+        b"overall data is " in entries["classes.dex"] and
+        b"distributeDeltaToClients" in entries["classes.dex"]):
+        logger.info("  [-] semwifi-service.jar already contains clean Hotspot sysfs fallback, client distributor & null guards")
         return True
 
     with tempfile.TemporaryDirectory() as td:
@@ -801,123 +802,314 @@ def patch_semwifi_hotspot_usage(semwifi_jar: Path, apktool_jar: Path, java_bin: 
         # Strip previous readSysfsUsage if present
         if ".method public static readSysfsUsage(" in content:
             content = re.sub(r"\.method public static readSysfsUsage\(.*?\.end method\n", "", content, flags=re.DOTALL)
+        if ".method public final distributeDeltaToClients(" in content:
+            content = re.sub(r"\.method public final distributeDeltaToClients\(.*?\.end method\n", "", content, flags=re.DOTALL)
 
         read_sysfs_method = """
 .method public static readSysfsUsage(Ljava/lang/String;)J
-    .registers 8
+    .registers 7
 
-    const-wide/16 v0, 0x0
-
-    if-eqz p0, :cond_a
+    if-eqz p0, :cond_8
 
     invoke-virtual {p0}, Ljava/lang/String;->isEmpty()Z
 
-    move-result v2
+    move-result v0
 
-    if-eqz v2, :cond_c
+    if-eqz v0, :cond_a
 
-    :cond_a
+    :cond_8
     const-string p0, "swlan0"
 
-    :cond_c
-    const/4 v2, 0x0
+    :cond_a
+    new-instance v0, Ljava/lang/StringBuilder;
 
-    :try_start_d
-    new-instance v3, Ljava/lang/StringBuilder;
+    invoke-direct {v0}, Ljava/lang/StringBuilder;-><init>()V
 
-    invoke-direct {v3}, Ljava/lang/StringBuilder;-><init>()V
+    invoke-virtual {v0, p0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
-    const-string v4, "/sys/class/net/"
+    move-result-object p0
 
-    invoke-virtual {v3, v4}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    const-string v0, ":"
 
-    invoke-virtual {v3, p0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    invoke-virtual {p0, v0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
 
-    const-string v4, "/statistics/rx_bytes"
+    move-result-object p0
 
-    invoke-virtual {v3, v4}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    invoke-virtual {p0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
 
-    invoke-virtual {v3}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+    move-result-object p0
 
-    move-result-object v3
+    const/4 v0, 0x0
 
-    new-array v4, v2, [Ljava/lang/String;
+    :try_start_1f
+    new-instance v1, Ljava/io/BufferedReader;
 
-    invoke-static {v3, v4}, Ljava/nio/file/Paths;->get(Ljava/lang/String;[Ljava/lang/String;)Ljava/nio/file/Path;
+    new-instance v2, Ljava/io/FileReader;
 
-    move-result-object v3
+    const-string v3, "/proc/net/dev"
 
-    invoke-static {v3}, Ljava/nio/file/Files;->readAllBytes(Ljava/nio/file/Path;)[B
+    invoke-direct {v2, v3}, Ljava/io/FileReader;-><init>(Ljava/lang/String;)V
 
-    move-result-object v3
+    invoke-direct {v1, v2}, Ljava/io/BufferedReader;-><init>(Ljava/io/Reader;)V
+    :try_end_2b
+    .catchall {:try_start_1f .. :try_end_2b} :catchall_75
 
-    new-instance v4, Ljava/lang/String;
+    :cond_2b
+    :goto_2b
+    :try_start_2b
+    invoke-virtual {v1}, Ljava/io/BufferedReader;->readLine()Ljava/lang/String;
 
-    invoke-direct {v4, v3}, Ljava/lang/String;-><init>([B)V
+    move-result-object v0
 
-    invoke-virtual {v4}, Ljava/lang/String;->trim()Ljava/lang/String;
+    if-eqz v0, :cond_6d
 
-    move-result-object v3
+    invoke-virtual {v0}, Ljava/lang/String;->trim()Ljava/lang/String;
 
-    invoke-static {v3}, Ljava/lang/Long;->parseLong(Ljava/lang/String;)J
+    move-result-object v0
 
-    move-result-wide v3
+    invoke-virtual {v0, p0}, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z
 
-    add-long/2addr v0, v3
-    :try_end_3b
-    .catchall {:try_start_d .. :try_end_3b} :catchall_3c
+    move-result v2
 
-    :catchall_3c
-    :try_start_3c
-    new-instance v3, Ljava/lang/StringBuilder;
+    if-eqz v2, :cond_2b
 
-    invoke-direct {v3}, Ljava/lang/StringBuilder;-><init>()V
+    invoke-virtual {p0}, Ljava/lang/String;->length()I
 
-    const-string v4, "/sys/class/net/"
+    move-result v2
 
-    invoke-virtual {v3, v4}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    invoke-virtual {v0, v2}, Ljava/lang/String;->substring(I)Ljava/lang/String;
 
-    invoke-virtual {v3, p0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    move-result-object v0
 
-    const-string v4, "/statistics/tx_bytes"
+    invoke-virtual {v0}, Ljava/lang/String;->trim()Ljava/lang/String;
 
-    invoke-virtual {v3, v4}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+    move-result-object v0
 
-    invoke-virtual {v3}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+    const-string v2, "\\\\s+"
 
-    move-result-object v3
+    invoke-virtual {v0, v2}, Ljava/lang/String;->split(Ljava/lang/String;)[Ljava/lang/String;
 
-    new-array v2, v2, [Ljava/lang/String;
+    move-result-object v0
 
-    invoke-static {v3, v2}, Ljava/nio/file/Paths;->get(Ljava/lang/String;[Ljava/lang/String;)Ljava/nio/file/Path;
+    array-length v2, v0
 
-    move-result-object v2
+    const/16 v3, 0x9
 
-    invoke-static {v2}, Ljava/nio/file/Files;->readAllBytes(Ljava/nio/file/Path;)[B
+    if-lt v2, v3, :cond_6c
 
-    move-result-object v2
+    const/4 p0, 0x0
 
-    new-instance v3, Ljava/lang/String;
+    aget-object p0, v0, p0
 
-    invoke-direct {v3, v2}, Ljava/lang/String;-><init>([B)V
-
-    invoke-virtual {v3}, Ljava/lang/String;->trim()Ljava/lang/String;
-
-    move-result-object v2
-
-    invoke-static {v2}, Ljava/lang/Long;->parseLong(Ljava/lang/String;)J
+    invoke-static {p0}, Ljava/lang/Long;->parseLong(Ljava/lang/String;)J
 
     move-result-wide v2
 
-    add-long/2addr v0, v2
+    const/16 p0, 0x8
+
+    aget-object p0, v0, p0
+
+    invoke-static {p0}, Ljava/lang/Long;->parseLong(Ljava/lang/String;)J
+
+    move-result-wide v4
+
+    invoke-virtual {v1}, Ljava/io/BufferedReader;->close()V
+    :try_end_64
+    .catchall {:try_start_2b .. :try_end_64} :catchall_72
+
+    add-long/2addr v2, v4
+
+    :try_start_66
+    invoke-virtual {v1}, Ljava/io/BufferedReader;->close()V
     :try_end_69
-    .catchall {:try_start_3c .. :try_end_69} :catchall_6a
+    .catchall {:try_start_66 .. :try_end_69} :catchall_6a
+
+    goto :goto_6b
 
     :catchall_6a
+    move-exception p0
+
+    :goto_6b
+    return-wide v2
+
+    :cond_6c
+    goto :goto_2b
+
+    :cond_6d
+    :try_start_6e
+    invoke-virtual {v1}, Ljava/io/BufferedReader;->close()V
+    :try_end_71
+    .catchall {:try_start_6e .. :try_end_71} :catchall_7c
+
+    goto :goto_7e
+
+    :catchall_72
+    move-exception p0
+
+    move-object v0, v1
+
+    goto :goto_76
+
+    :catchall_75
+    move-exception p0
+
+    :goto_76
+    if-eqz v0, :cond_7e
+
+    :try_start_78
+    invoke-virtual {v0}, Ljava/io/BufferedReader;->close()V
+    :try_end_7b
+    .catchall {:try_start_78 .. :try_end_7b} :catchall_7c
+
+    goto :goto_7e
+
+    :catchall_7c
+    move-exception p0
+
+    :cond_7e
+    :goto_7e
+    const-wide/16 v0, 0x0
+
     return-wide v0
 .end method
 """
         content += read_sysfs_method
+
+        distribute_method = """
+.method public final distributeDeltaToClients(Lcom/samsung/android/wifi/SemWifiApClientDetails$SemWifiApUpStreamId;J)V
+    .registers 9
+
+    const-wide/16 v0, 0x0
+
+    cmp-long v2, p2, v0
+
+    if-lez v2, :cond_5f
+
+    iget-object v0, p0, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApEbpf;->mConnectedStaMacTrimmed:Ljava/util/List;
+
+    if-eqz v0, :cond_5f
+
+    iget-object v0, p0, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApEbpf;->mConnectedStaMacTrimmed:Ljava/util/List;
+
+    invoke-interface {v0}, Ljava/util/List;->isEmpty()Z
+
+    move-result v0
+
+    if-eqz v0, :cond_13
+
+    goto :goto_5f
+
+    :cond_13
+    iget-object v0, p0, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApEbpf;->mConnectedStaMacTrimmed:Ljava/util/List;
+
+    invoke-interface {v0}, Ljava/util/List;->size()I
+
+    move-result v0
+
+    int-to-long v0, v0
+
+    div-long/2addr p2, v0
+
+    iget-object v0, p0, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApEbpf;->mConnectedStaMacTrimmed:Ljava/util/List;
+
+    invoke-interface {v0}, Ljava/util/List;->iterator()Ljava/util/Iterator;
+
+    move-result-object v0
+
+    :goto_21
+    invoke-interface {v0}, Ljava/util/Iterator;->hasNext()Z
+
+    move-result v1
+
+    if-eqz v1, :cond_5e
+
+    invoke-interface {v0}, Ljava/util/Iterator;->next()Ljava/lang/Object;
+
+    move-result-object v1
+
+    check-cast v1, Ljava/lang/String;
+
+    invoke-virtual {p0, v1}, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApEbpf;->getUntrimmedMacFromTrimmedMac(Ljava/lang/String;)Ljava/lang/String;
+
+    move-result-object v1
+
+    iget-object v2, p0, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApEbpf;->mClientDataUsageStats:Ljava/util/concurrent/ConcurrentHashMap;
+
+    invoke-virtual {v2, v1}, Ljava/util/concurrent/ConcurrentHashMap;->get(Ljava/lang/Object;)Ljava/lang/Object;
+
+    move-result-object v2
+
+    check-cast v2, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApEbpf$ClientDataUsageStats;
+
+    if-nez v2, :cond_45
+
+    new-instance v2, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApEbpf$ClientDataUsageStats;
+
+    invoke-direct {v2, p0}, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApEbpf$ClientDataUsageStats;-><init>(Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApEbpf;)V
+
+    const/4 v3, 0x1
+
+    iput-boolean v3, v2, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApEbpf$ClientDataUsageStats;->alive:Z
+
+    iget-object v3, p0, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApEbpf;->mClientDataUsageStats:Ljava/util/concurrent/ConcurrentHashMap;
+
+    invoke-virtual {v3, v1, v2}, Ljava/util/concurrent/ConcurrentHashMap;->put(Ljava/lang/Object;Ljava/lang/Object;)Ljava/lang/Object;
+
+    :cond_45
+    iget-wide v3, v2, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApEbpf$ClientDataUsageStats;->mTotalDataBytes:J
+
+    add-long/2addr v3, p2
+
+    iput-wide v3, v2, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApEbpf$ClientDataUsageStats;->mTotalDataBytes:J
+
+    sget-object v1, Lcom/samsung/android/wifi/SemWifiApClientDetails$SemWifiApUpStreamId;->CELLULAR:Lcom/samsung/android/wifi/SemWifiApClientDetails$SemWifiApUpStreamId;
+
+    if-ne p1, v1, :cond_54
+
+    iget-wide v3, v2, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApEbpf$ClientDataUsageStats;->mCellularBytes:J
+
+    add-long/2addr v3, p2
+
+    iput-wide v3, v2, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApEbpf$ClientDataUsageStats;->mCellularBytes:J
+
+    goto :goto_5d
+
+    :cond_54
+    sget-object v1, Lcom/samsung/android/wifi/SemWifiApClientDetails$SemWifiApUpStreamId;->WIFI_SHARING:Lcom/samsung/android/wifi/SemWifiApClientDetails$SemWifiApUpStreamId;
+
+    if-ne p1, v1, :cond_5d
+
+    iget-wide v3, v2, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApEbpf$ClientDataUsageStats;->mWifiBytes:J
+
+    add-long/2addr v3, p2
+
+    iput-wide v3, v2, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApEbpf$ClientDataUsageStats;->mWifiBytes:J
+
+    :cond_5d
+    :goto_5d
+    goto :goto_21
+
+    :cond_5e
+    return-void
+
+    :cond_5f
+    :goto_5f
+    return-void
+.end method
+"""
+        content += distribute_method
+
+        # Hook delta distribution into updateStaTrafficStats
+        distribute_hook_target = ":cond_2c5\n    move-wide v15, v3\n\n    :cond_2c6\n    :goto_2c6"
+        distribute_hook_repl = """    invoke-virtual {v1, v2, v9, v10}, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApEbpf;->distributeDeltaToClients(Lcom/samsung/android/wifi/SemWifiApClientDetails$SemWifiApUpStreamId;J)V
+
+    :cond_2c5
+    move-wide v15, v3
+
+    :cond_2c6
+    :goto_2c6"""
+        if distribute_hook_target in content:
+            content = content.replace(distribute_hook_target, distribute_hook_repl, 1)
 
         clean_get_overall = """
 .method public final getWifiApDataUsageForOverAllMhs()J
