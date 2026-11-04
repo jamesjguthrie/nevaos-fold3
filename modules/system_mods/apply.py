@@ -1100,14 +1100,105 @@ def patch_semwifi_hotspot_usage(semwifi_jar: Path, apktool_jar: Path, java_bin: 
         content += distribute_method
 
         # Hook delta distribution into updateStaTrafficStats
-        distribute_hook_target = ":cond_2c5\n    move-wide v15, v3\n\n    :cond_2c6\n    :goto_2c6"
-        distribute_hook_repl = """    invoke-virtual {v1, v2, v9, v10}, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApEbpf;->distributeDeltaToClients(Lcom/samsung/android/wifi/SemWifiApClientDetails$SemWifiApUpStreamId;J)V
+        distribute_hook_target = """:goto_2a3
+    iget-object v0, v1, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApEbpf;->mGlobalDataUsageStats:Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApEbpf$GlobalDataUsageStats;
+
+    iput-wide v6, v0, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApEbpf$GlobalDataUsageStats;->mTotalDataBytes:J
+
+    sget-object v3, Lcom/samsung/android/wifi/SemWifiApClientDetails$SemWifiApUpStreamId;->CELLULAR:Lcom/samsung/android/wifi/SemWifiApClientDetails$SemWifiApUpStreamId;
+
+    if-ne v2, v3, :cond_2b6
+
+    iget-wide v2, v0, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApEbpf$GlobalDataUsageStats;->mCellularBytes:J
+
+    add-long/2addr v2, v9
+
+    iput-wide v2, v0, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApEbpf$GlobalDataUsageStats;->mCellularBytes:J
+
+    iget-wide v2, v0, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApEbpf$GlobalDataUsageStats;->mCurrentDayAndSimCellularBytes:J
+
+    add-long/2addr v2, v9
+
+    iput-wide v2, v0, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApEbpf$GlobalDataUsageStats;->mCurrentDayAndSimCellularBytes:J
+
+    goto :goto_2c6
+
+    :cond_2b6
+    sget-object v3, Lcom/samsung/android/wifi/SemWifiApClientDetails$SemWifiApUpStreamId;->WIFI_SHARING:Lcom/samsung/android/wifi/SemWifiApClientDetails$SemWifiApUpStreamId;
+
+    if-ne v2, v3, :cond_2c6
+
+    iget-wide v2, v0, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApEbpf$GlobalDataUsageStats;->mWifiBytes:J
+
+    add-long/2addr v2, v9
+
+    iput-wide v2, v0, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApEbpf$GlobalDataUsageStats;->mWifiBytes:J
+
+    iget-wide v2, v0, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApEbpf$GlobalDataUsageStats;->mCurrentDayWifiBytes:J
+
+    add-long/2addr v2, v9
+
+    iput-wide v2, v0, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApEbpf$GlobalDataUsageStats;->mCurrentDayWifiBytes:J
+
+    goto :goto_2c6
 
     :cond_2c5
     move-wide v15, v3
 
     :cond_2c6
     :goto_2c6"""
+
+        distribute_hook_repl = """:goto_2a3
+    iget-object v0, v1, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApEbpf;->mGlobalDataUsageStats:Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApEbpf$GlobalDataUsageStats;
+
+    iput-wide v6, v0, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApEbpf$GlobalDataUsageStats;->mTotalDataBytes:J
+
+    sget-object v3, Lcom/samsung/android/wifi/SemWifiApClientDetails$SemWifiApUpStreamId;->CELLULAR:Lcom/samsung/android/wifi/SemWifiApClientDetails$SemWifiApUpStreamId;
+
+    if-ne v2, v3, :cond_2b6
+
+    iget-wide v3, v0, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApEbpf$GlobalDataUsageStats;->mCellularBytes:J
+
+    add-long/2addr v3, v9
+
+    iput-wide v3, v0, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApEbpf$GlobalDataUsageStats;->mCellularBytes:J
+
+    iget-wide v3, v0, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApEbpf$GlobalDataUsageStats;->mCurrentDayAndSimCellularBytes:J
+
+    add-long/2addr v3, v9
+
+    iput-wide v3, v0, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApEbpf$GlobalDataUsageStats;->mCurrentDayAndSimCellularBytes:J
+
+    goto :goto_client_dist
+
+    :cond_2b6
+    sget-object v3, Lcom/samsung/android/wifi/SemWifiApClientDetails$SemWifiApUpStreamId;->WIFI_SHARING:Lcom/samsung/android/wifi/SemWifiApClientDetails$SemWifiApUpStreamId;
+
+    if-ne v2, v3, :cond_client_dist
+
+    iget-wide v3, v0, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApEbpf$GlobalDataUsageStats;->mWifiBytes:J
+
+    add-long/2addr v3, v9
+
+    iput-wide v3, v0, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApEbpf$GlobalDataUsageStats;->mWifiBytes:J
+
+    iget-wide v3, v0, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApEbpf$GlobalDataUsageStats;->mCurrentDayWifiBytes:J
+
+    add-long/2addr v3, v9
+
+    iput-wide v3, v0, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApEbpf$GlobalDataUsageStats;->mCurrentDayWifiBytes:J
+
+    :goto_client_dist
+    :cond_client_dist
+    invoke-virtual {v1, v2, v9, v10}, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApEbpf;->distributeDeltaToClients(Lcom/samsung/android/wifi/SemWifiApClientDetails$SemWifiApUpStreamId;J)V
+
+    goto :goto_2c6
+
+    :cond_2c5
+    move-wide v15, v3
+
+    :goto_2c6"""
+
         if distribute_hook_target in content:
             content = content.replace(distribute_hook_target, distribute_hook_repl, 1)
 
