@@ -753,8 +753,8 @@ def patch_semwifi_hotspot_usage(semwifi_jar: Path, apktool_jar: Path, java_bin: 
         b"overall data is " in entries["classes.dex"] and
         b"distributeDeltaToClients" in entries["classes.dex"] and
         b"mWifiDataBytes" in entries["classes.dex"] and
-        b"neva_hotspot_v3" in entries["classes.dex"]):
-        logger.info("  [-] semwifi-service.jar already contains clean Hotspot sysfs fallback, client distributor & null guards")
+        b"neva_hotspot_v4" in entries["classes.dex"]):
+        logger.info("  [-] semwifi-service.jar already contains clean Hotspot sysfs fallback, client distributor & cellular out-of-service bypass")
         return True
 
     with tempfile.TemporaryDirectory() as td:
@@ -785,69 +785,72 @@ def patch_semwifi_hotspot_usage(semwifi_jar: Path, apktool_jar: Path, java_bin: 
 
         read_sysfs_method = """
 .method public static readSysfsUsage(Ljava/lang/String;)J
-    .registers 8
+    .registers 14
 
-    const-string v0, "neva_hotspot_v3"
-    if-eqz p0, :cond_8
+    const-string v0, "neva_hotspot_v4"
 
-    invoke-virtual {p0}, Ljava/lang/String;->isEmpty()Z
+    const-string v0, "swlan0"
 
-    move-result v0
+    const-string v1, "wlan0"
 
-    if-eqz v0, :cond_a
+    const-string v2, "ap0"
 
-    :cond_8
-    const-string p0, "swlan0"
-
-    :cond_a
-    :try_start_a
-    invoke-static {p0}, Landroid/net/TrafficStats;->getRxBytes(Ljava/lang/String;)J
-
-    move-result-wide v0
-
-    invoke-static {p0}, Landroid/net/TrafficStats;->getTxBytes(Ljava/lang/String;)J
-
-    move-result-wide v2
-
-    const-wide/16 v4, 0x0
-
-    cmp-long v6, v0, v4
-
-    if-lez v6, :cond_20
-
-    cmp-long v6, v2, v4
-
-    if-lez v6, :cond_20
-
-    add-long/2addr v0, v2
-
-    return-wide v0
-    :try_end_1f
-    .catchall {:try_start_a .. :try_end_1f} :catchall_20
-
-    :cond_20
-    :catchall_20
-    new-instance v0, Ljava/lang/StringBuilder;
-
-    invoke-direct {v0}, Ljava/lang/StringBuilder;-><init>()V
-
-    invoke-virtual {v0, p0}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    move-result-object v0
-
-    const-string v1, ":"
-
-    invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
-
-    move-result-object v0
-
-    invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+    filled-new-array {p0, v0, v1, v2}, [Ljava/lang/String;
 
     move-result-object v0
 
     const/4 v1, 0x0
 
-    :try_start_34
+    :goto_0
+    const/4 v2, 0x4
+
+    if-ge v1, v2, :cond_24
+
+    aget-object v2, v0, v1
+
+    if-eqz v2, :cond_21
+
+    invoke-virtual {v2}, Ljava/lang/String;->isEmpty()Z
+
+    move-result v3
+
+    if-nez v3, :cond_21
+
+    :try_start_ts
+    invoke-static {v2}, Landroid/net/TrafficStats;->getRxBytes(Ljava/lang/String;)J
+
+    move-result-wide v3
+
+    invoke-static {v2}, Landroid/net/TrafficStats;->getTxBytes(Ljava/lang/String;)J
+
+    move-result-wide v5
+
+    const-wide/16 v7, 0x0
+
+    cmp-long v9, v3, v7
+
+    if-lez v9, :cond_21
+
+    cmp-long v9, v5, v7
+
+    if-lez v9, :cond_21
+
+    add-long/2addr v3, v5
+
+    return-wide v3
+    :try_end_ts
+    .catchall {:try_start_ts .. :try_end_ts} :catchall_ts
+
+    :catchall_ts
+    :cond_21
+    add-int/lit8 v1, v1, 0x1
+
+    goto :goto_0
+
+    :cond_24
+    const/4 v1, 0x0
+
+    :try_start_proc
     new-instance v2, Ljava/io/BufferedReader;
 
     new-instance v3, Ljava/io/FileReader;
@@ -857,33 +860,58 @@ def patch_semwifi_hotspot_usage(semwifi_jar: Path, apktool_jar: Path, java_bin: 
     invoke-direct {v3, v4}, Ljava/io/FileReader;-><init>(Ljava/lang/String;)V
 
     invoke-direct {v2, v3}, Ljava/io/BufferedReader;-><init>(Ljava/io/Reader;)V
-    :try_end_40
-    .catchall {:try_start_34 .. :try_end_40} :catchall_88
+    :try_end_proc
+    .catchall {:try_start_proc .. :try_end_proc} :catchall_outer
 
-    :cond_40
-    :goto_40
-    :try_start_40
+    const-wide/16 v3, 0x0
+
+    :cond_30
+    :goto_30
+    :try_start_loop
     invoke-virtual {v2}, Ljava/io/BufferedReader;->readLine()Ljava/lang/String;
 
     move-result-object v1
 
-    if-eqz v1, :cond_80
+    if-eqz v1, :cond_7d
 
     invoke-virtual {v1}, Ljava/lang/String;->trim()Ljava/lang/String;
 
     move-result-object v1
 
-    invoke-virtual {v1, v0}, Ljava/lang/String;->startsWith(Ljava/lang/String;)Z
+    const-string v5, ":"
 
-    move-result v3
+    invoke-virtual {v1, v5}, Ljava/lang/String;->indexOf(Ljava/lang/String;)I
 
-    if-eqz v3, :cond_40
+    move-result v5
 
-    invoke-virtual {v0}, Ljava/lang/String;->length()I
+    if-lez v5, :cond_30
 
-    move-result v3
+    const/4 v6, 0x0
 
-    invoke-virtual {v1, v3}, Ljava/lang/String;->substring(I)Ljava/lang/String;
+    invoke-virtual {v1, v6, v5}, Ljava/lang/String;->substring(II)Ljava/lang/String;
+
+    move-result-object v6
+
+    invoke-virtual {v6}, Ljava/lang/String;->trim()Ljava/lang/String;
+
+    const-string v7, "swlan0"
+
+    invoke-virtual {v6, v7}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v7
+
+    if-nez v7, :cond_57
+
+    invoke-virtual {v6, p0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+
+    move-result v7
+
+    if-eqz v7, :cond_30
+
+    :cond_57
+    add-int/lit8 v5, v5, 0x1
+
+    invoke-virtual {v1, v5}, Ljava/lang/String;->substring(I)Ljava/lang/String;
 
     move-result-object v1
 
@@ -891,80 +919,76 @@ def patch_semwifi_hotspot_usage(semwifi_jar: Path, apktool_jar: Path, java_bin: 
 
     move-result-object v1
 
-    const-string v3, "\\\\s+"
+    const-string v5, "\\\\s+"
 
-    invoke-virtual {v1, v3}, Ljava/lang/String;->split(Ljava/lang/String;)[Ljava/lang/String;
+    invoke-virtual {v1, v5}, Ljava/lang/String;->split(Ljava/lang/String;)[Ljava/lang/String;
 
     move-result-object v1
 
-    array-length v3, v1
+    array-length v5, v1
 
-    const/16 v4, 0x9
+    const/16 v6, 0x9
 
-    if-lt v3, v4, :cond_40
+    if-lt v5, v6, :cond_30
 
-    const/4 v3, 0x0
+    const/4 v5, 0x0
 
-    aget-object v3, v1, v3
+    aget-object v5, v1, v5
 
-    invoke-static {v3}, Ljava/lang/Long;->parseLong(Ljava/lang/String;)J
-
-    move-result-wide v3
-
-    const/16 v5, 0x8
-
-    aget-object v1, v1, v5
-
-    invoke-static {v1}, Ljava/lang/Long;->parseLong(Ljava/lang/String;)J
+    invoke-static {v5}, Ljava/lang/Long;->parseLong(Ljava/lang/String;)J
 
     move-result-wide v5
 
-    add-long/2addr v3, v5
+    const/16 v7, 0x8
 
+    aget-object v1, v1, v7
+
+    invoke-static {v1}, Ljava/lang/Long;->parseLong(Ljava/lang/String;)J
+
+    move-result-wide v7
+
+    add-long/2addr v5, v7
+
+    cmp-long v1, v5, v3
+
+    if-lez v1, :cond_30
+
+    move-wide v3, v5
+
+    goto :goto_30
+
+    :cond_7d
     invoke-virtual {v2}, Ljava/io/BufferedReader;->close()V
-    :try_end_7b
-    .catchall {:try_start_40 .. :try_end_7b} :catchall_7c
+    :try_end_loop
+    .catchall {:try_start_loop .. :try_end_loop} :catchall_close
 
     return-wide v3
 
-    :catchall_7c
+    :catchall_close
     move-exception v0
 
     move-object v1, v2
 
-    goto :goto_89
+    goto :goto_85
 
-    :cond_80
-    :try_start_80
-    invoke-virtual {v2}, Ljava/io/BufferedReader;->close()V
-    :try_end_83
-    .catchall {:try_start_80 .. :try_end_83} :catchall_84
-
-    goto :goto_91
-
-    :catchall_84
+    :catchall_outer
     move-exception v0
 
-    goto :goto_91
+    :goto_85
+    if-eqz v1, :cond_8c
 
-    :catchall_88
-    move-exception v0
-
-    :goto_89
-    if-eqz v1, :cond_91
-
-    :try_start_8b
+    :try_start_close2
     invoke-virtual {v1}, Ljava/io/BufferedReader;->close()V
-    :try_end_8e
-    .catchall {:try_start_8b .. :try_end_8e} :catchall_8f
+    :try_end_close2
+    .catchall {:try_start_close2 .. :try_end_close2} :catchall_final
 
-    goto :goto_91
+    goto :goto_8c
 
-    :catchall_8f
+    :catchall_final
     move-exception v0
 
-    :cond_91
-    :goto_91
+    :cond_8c
+    :goto_8c
     const-wide/16 v0, 0x0
 
     return-wide v0
@@ -1242,8 +1266,193 @@ def patch_semwifi_hotspot_usage(semwifi_jar: Path, apktool_jar: Path, java_bin: 
     return-wide v1
 .end method
 """
+        # Patch SemWifiApEbpf.smali handleDataUsageStatsUpdate so UNKNOWN defaults to CELLULAR
+        handle_stats_repl = """
+.method public handleDataUsageStatsUpdate(Ljava/util/concurrent/atomic/AtomicBoolean;Lcom/samsung/android/wifi/SemWifiApClientDetails$SemWifiApUpStreamId;)Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApEbpf$DataUsageStats;
+    .registers 5
+
+    sget-object v0, Lcom/samsung/android/wifi/SemWifiApClientDetails$SemWifiApUpStreamId;->UNKNOWN:Lcom/samsung/android/wifi/SemWifiApClientDetails$SemWifiApUpStreamId;
+
+    if-ne p2, v0, :cond_6
+
+    sget-object p2, Lcom/samsung/android/wifi/SemWifiApClientDetails$SemWifiApUpStreamId;->CELLULAR:Lcom/samsung/android/wifi/SemWifiApClientDetails$SemWifiApUpStreamId;
+
+    :cond_6
+    new-instance v0, Ljava/lang/StringBuilder;
+
+    const-string v1, "DATA_USAGE_STATS_START_POLL,mhs= "
+
+    invoke-direct {v0, v1}, Ljava/lang/StringBuilder;-><init>(Ljava/lang/String;)V
+
+    invoke-virtual {p1}, Ljava/util/concurrent/atomic/AtomicBoolean;->get()Z
+
+    move-result v1
+
+    invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Z)Ljava/lang/StringBuilder;
+
+    const-string v1, ",upstream= "
+
+    invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    invoke-virtual {p2}, Lcom/samsung/android/wifi/SemWifiApClientDetails$SemWifiApUpStreamId;->toString()Ljava/lang/String;
+
+    move-result-object v1
+
+    invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    const-string v1, ",client size "
+
+    invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(Ljava/lang/String;)Ljava/lang/StringBuilder;
+
+    iget-object v1, p0, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApEbpf;->mConnectedStaMac:Ljava/util/HashSet;
+
+    invoke-virtual {v1}, Ljava/util/HashSet;->size()I
+
+    move-result v1
+
+    invoke-virtual {v0, v1}, Ljava/lang/StringBuilder;->append(I)Ljava/lang/StringBuilder;
+
+    invoke-virtual {v0}, Ljava/lang/StringBuilder;->toString()Ljava/lang/String;
+
+    move-result-object v0
+
+    const-string v1, "SemWifiApEbpf"
+
+    invoke-static {v1, v0}, Landroid/util/Log;->i(Ljava/lang/String;Ljava/lang/String;)I
+
+    invoke-virtual {p1}, Ljava/util/concurrent/atomic/AtomicBoolean;->get()Z
+
+    move-result p1
+
+    if-eqz p1, :cond_4c
+
+    iget-object p1, p0, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApEbpf;->mConnectedStaMac:Ljava/util/HashSet;
+
+    invoke-virtual {p1}, Ljava/util/HashSet;->size()I
+
+    move-result p1
+
+    if-lez p1, :cond_4c
+
+    invoke-virtual {p0, p2}, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApEbpf;->updateStaTrafficStats(Lcom/samsung/android/wifi/SemWifiApClientDetails$SemWifiApUpStreamId;)V
+
+    :cond_4c
+    iget-object p0, p0, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApEbpf;->mDataUsage:Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApEbpf$DataUsageStats;
+
+    return-object p0
+.end method
+"""
+        content = re.sub(r"\.method public handleDataUsageStatsUpdate\(.*?\.end method\n", handle_stats_repl, content, flags=re.DOTALL)
         content = re.sub(r"\.method public final getWifiApDataUsageForOverAllMhs\(\)J.*?\.end method\n", clean_get_overall, content, flags=re.DOTALL)
         ebpf_smali.write_text(content, encoding="utf-8")
+
+        # Patch SemWifiApDataUsage$1.smali to remove isCellularOutOfService suppression
+        cb1_smali = smali_dir / "com" / "samsung" / "android" / "server" / "wifi" / "ap" / "datausage" / "SemWifiApDataUsage$1.smali"
+        if cb1_smali.exists():
+            c1_txt = cb1_smali.read_text(encoding="utf-8")
+            t_oos = """    iget-object p0, p0, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApDataUsage$1;->this$0:Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApDataUsage;
+
+    iget-boolean p1, p0, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApDataUsage;->isCellularOutOfService:Z
+
+    if-nez p1, :cond_50
+
+    sget-object p1, Lcom/samsung/android/wifi/SemWifiApClientDetails$SemWifiApUpStreamId;->CELLULAR:Lcom/samsung/android/wifi/SemWifiApClientDetails$SemWifiApUpStreamId;
+
+    invoke-virtual {p0, p1}, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApDataUsage;->upStreamUpdated(Lcom/samsung/android/wifi/SemWifiApClientDetails$SemWifiApUpStreamId;)V
+
+    return-void"""
+            r_oos = """    iget-object p0, p0, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApDataUsage$1;->this$0:Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApDataUsage;
+
+    sget-object p1, Lcom/samsung/android/wifi/SemWifiApClientDetails$SemWifiApUpStreamId;->CELLULAR:Lcom/samsung/android/wifi/SemWifiApClientDetails$SemWifiApUpStreamId;
+
+    invoke-virtual {p0, p1}, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApDataUsage;->upStreamUpdated(Lcom/samsung/android/wifi/SemWifiApClientDetails$SemWifiApUpStreamId;)V
+
+    return-void"""
+            if t_oos in c1_txt:
+                c1_txt = c1_txt.replace(t_oos, r_oos)
+                cb1_smali.write_text(c1_txt, encoding="utf-8")
+
+        # Patch SemWifiApDataUsageHandler.smali to ensure cellular active stream default on enable & connect
+        handler_smali = smali_dir / "com" / "samsung" / "android" / "server" / "wifi" / "ap" / "datausage" / "SemWifiApDataUsageHandler.smali"
+        if handler_smali.exists():
+            htxt = handler_smali.read_text(encoding="utf-8")
+            t_enabled = """    iget-object v0, p0, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApDataUsageHandler;->isMhsActive:Ljava/util/concurrent/atomic/AtomicBoolean;
+
+    const/4 v1, 0x1
+
+    invoke-virtual {v0, v1}, Ljava/util/concurrent/atomic/AtomicBoolean;->set(Z)V
+
+    iget-object v0, p0, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApDataUsageHandler;->mSemWifiApDataUsage:Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApDataUsage;"""
+            r_enabled = """    iget-object v0, p0, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApDataUsageHandler;->isMhsActive:Ljava/util/concurrent/atomic/AtomicBoolean;
+
+    const/4 v1, 0x1
+
+    invoke-virtual {v0, v1}, Ljava/util/concurrent/atomic/AtomicBoolean;->set(Z)V
+
+    iget-object v0, p0, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApDataUsageHandler;->mCurrentActiveStream:Lcom/samsung/android/wifi/SemWifiApClientDetails$SemWifiApUpStreamId;
+
+    if-eqz v0, :cond_set_act
+
+    sget-object v1, Lcom/samsung/android/wifi/SemWifiApClientDetails$SemWifiApUpStreamId;->UNKNOWN:Lcom/samsung/android/wifi/SemWifiApClientDetails$SemWifiApUpStreamId;
+
+    if-ne v0, v1, :cond_act_done
+
+    :cond_set_act
+    sget-object v0, Lcom/samsung/android/wifi/SemWifiApClientDetails$SemWifiApUpStreamId;->CELLULAR:Lcom/samsung/android/wifi/SemWifiApClientDetails$SemWifiApUpStreamId;
+
+    iput-object v0, p0, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApDataUsageHandler;->mCurrentActiveStream:Lcom/samsung/android/wifi/SemWifiApClientDetails$SemWifiApUpStreamId;
+
+    :cond_act_done
+    iget-object v0, p0, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApDataUsageHandler;->mSemWifiApDataUsage:Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApDataUsage;"""
+            if t_enabled in htxt:
+                htxt = htxt.replace(t_enabled, r_enabled)
+
+            t_client = """    iget-object p1, p0, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApDataUsageHandler;->mDataPollingStarted:Ljava/util/concurrent/atomic/AtomicBoolean;
+
+    invoke-virtual {p1}, Ljava/util/concurrent/atomic/AtomicBoolean;->get()Z
+
+    move-result p1
+
+    if-nez p1, :cond_63
+
+    iget-object p1, p0, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApDataUsageHandler;->mCurrentActiveStream:Lcom/samsung/android/wifi/SemWifiApClientDetails$SemWifiApUpStreamId;
+
+    sget-object p2, Lcom/samsung/android/wifi/SemWifiApClientDetails$SemWifiApUpStreamId;->UNKNOWN:Lcom/samsung/android/wifi/SemWifiApClientDetails$SemWifiApUpStreamId;
+
+    if-eq p1, p2, :cond_63
+
+    invoke-virtual {p0}, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApDataUsageHandler;->handleStartTrafficPolling()V
+
+    :cond_63"""
+            r_client = """    iget-object p1, p0, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApDataUsageHandler;->mCurrentActiveStream:Lcom/samsung/android/wifi/SemWifiApClientDetails$SemWifiApUpStreamId;
+
+    if-eqz p1, :cond_c_set
+
+    sget-object p2, Lcom/samsung/android/wifi/SemWifiApClientDetails$SemWifiApUpStreamId;->UNKNOWN:Lcom/samsung/android/wifi/SemWifiApClientDetails$SemWifiApUpStreamId;
+
+    if-ne p1, p2, :cond_c_done
+
+    :cond_c_set
+    sget-object p1, Lcom/samsung/android/wifi/SemWifiApClientDetails$SemWifiApUpStreamId;->CELLULAR:Lcom/samsung/android/wifi/SemWifiApClientDetails$SemWifiApUpStreamId;
+
+    iput-object p1, p0, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApDataUsageHandler;->mCurrentActiveStream:Lcom/samsung/android/wifi/SemWifiApClientDetails$SemWifiApUpStreamId;
+
+    :cond_c_done
+    iget-object p1, p0, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApDataUsageHandler;->mDataPollingStarted:Ljava/util/concurrent/atomic/AtomicBoolean;
+
+    invoke-virtual {p1}, Ljava/util/concurrent/atomic/AtomicBoolean;->get()Z
+
+    move-result p1
+
+    if-nez p1, :cond_63
+
+    invoke-virtual {p0}, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApDataUsageHandler;->handleStartTrafficPolling()V
+
+    :cond_63"""
+            if t_client in htxt:
+                htxt = htxt.replace(t_client, r_client)
+
+            handler_smali.write_text(htxt, encoding="utf-8")
 
         # Patch SemWifiApClientListAndTotalDataUsageManager.smali fallback
         mgr_smali = smali_dir / "com" / "samsung" / "android" / "server" / "wifi" / "ap" / "datausage" / "SemWifiApClientListAndTotalDataUsageManager.smali"
@@ -1263,7 +1472,7 @@ def patch_semwifi_hotspot_usage(semwifi_jar: Path, apktool_jar: Path, java_bin: 
 
     cmp-long v2, v0, v2
 
-    if-gtz v2, :cond_1e
+    if-gtz v2, :cond_24
 
     iget-object v2, p0, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApClientListAndTotalDataUsageManager;->mCurrentActiveStream:Lcom/samsung/android/wifi/SemWifiApClientDetails$SemWifiApUpStreamId;
 
@@ -1278,6 +1487,19 @@ def patch_semwifi_hotspot_usage(semwifi_jar: Path, apktool_jar: Path, java_bin: 
     move-result-wide v0
 
     :cond_1e
+    const-wide/16 v2, 0x0
+
+    cmp-long v2, v0, v2
+
+    if-gtz v2, :cond_24
+
+    sget-object v2, Lcom/samsung/android/wifi/SemWifiApClientDetails$SemWifiApUpStreamId;->CELLULAR:Lcom/samsung/android/wifi/SemWifiApClientDetails$SemWifiApUpStreamId;
+
+    invoke-virtual {p0, v2}, Lcom/samsung/android/server/wifi/ap/datausage/SemWifiApClientListAndTotalDataUsageManager;->getTodayTotalDataUsageOfGivenStream(Lcom/samsung/android/wifi/SemWifiApClientDetails$SemWifiApUpStreamId;)J
+
+    move-result-wide v0
+
+    :cond_24
     return-wide v0
 .end method
 """
