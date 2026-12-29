@@ -57,22 +57,24 @@ def apply(context):
         data = bytearray(payload_img.read_bytes())
 
         # Patterns for VaultKeeper branch in lib64/libbluetooth_jni.so:
-        # One UI 9 / Android 17:
-        # 7ac324: 68 52 52 39 (ldrb w8, [x19, #0x494])
-        # 7ac328: 08 53 00 37 (tbnz w8, #0, 0x7acd88)
-        # Replaced with:
-        # 7ac328: 98 02 00 14 (b 0x7acd88)
-        p_a17 = bytes.fromhex("6852523908530037")
-        r_a17 = bytes.fromhex("6852523998020014")
+        # One UI 9 / Android 17 (tbnz w8, #0, +0xa60 replaced with b +0xa60). The flag's
+        # address changes between builds, the branch doesn't:
+        #   F946BTBU7HZIK: 7ac324: 68 52 52 39 (ldrb w8, [x19, #0x494])
+        #   F946BXXS7HZL2: 7adc44: 68 d2 52 39 (ldrb w8, [x19, #0x4b4])
+        tbnz_a17 = bytes.fromhex("08530037")
+        b_a17 = bytes.fromhex("98020014")
+        a17_loads = [bytes.fromhex(h) for h in ("68525239", "68d25239")]
+        a17_hits = [ld for ld in a17_loads if data.count(ld + tbnz_a17) == 1]
+        a17_done = any(ld + b_a17 in data for ld in a17_loads)
 
         # Fallback pattern (Android 15 / 16):
         p_legacy = bytes.fromhex("28f7773948050037")
         r_legacy = bytes.fromhex("28f777392a000014")
 
         patched = False
-        pos = data.find(p_a17)
-        if pos != -1:
-            data[pos:pos + len(p_a17)] = r_a17
+        if len(a17_hits) == 1:
+            pos = data.find(a17_hits[0] + tbnz_a17)
+            data[pos + 4:pos + 8] = b_a17
             patched = True
             logger.success(f"  [-] Patched libbluetooth_jni.so in-place at 0x{pos:x} (Android 17 VaultKeeper bypass)")
         else:
@@ -81,7 +83,7 @@ def apply(context):
                 data[pos_leg:pos_leg + len(p_legacy)] = r_legacy
                 patched = True
                 logger.success(f"  [-] Patched libbluetooth_jni.so in-place at 0x{pos_leg:x} (Legacy VaultKeeper bypass)")
-            elif r_a17 in data or r_legacy in data:
+            elif a17_done or r_legacy in data:
                 logger.info("  [-] libbluetooth_jni.so already patched in apex_payload.img")
                 patched = True
 

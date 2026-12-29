@@ -386,6 +386,27 @@ static const char *find_device(const char **candidates) {
   return NULL;
 }
 
+// The Fold3's vbmeta is on a UFS LUN (sde) that is write-protected outside
+// Download mode, so recovery can only check it. Returns 1 if verification is
+// disabled (AVB flags & 3 == 3), 0 if it isn't, -1 if vbmeta can't be read.
+static int vbmeta_is_disabled(const char **candidates) {
+  uint8_t hdr[128];
+  for (int i = 0; candidates[i]; i++) {
+    long fd =
+        sys_syscall4(__NR_openat, AT_FDCWD, (long)candidates[i], O_RDONLY, 0);
+    if (fd < 0)
+      continue;
+    int ok = read_exact((int)fd, hdr, sizeof(hdr));
+    sys_syscall1(__NR_close, fd);
+    if (ok != 1)
+      return -1;
+    if (hdr[0] != 'A' || hdr[1] != 'V' || hdr[2] != 'B' || hdr[3] != '0')
+      return 0;
+    return (hdr[123] & 3) == 3; // flags: big-endian uint32 at offset 120
+  }
+  return -1;
+}
+
 static void unmount_dynamic_partitions(void) {
   ui_print("[*] Unmounting active dynamic partitions...");
   sys_syscall2(__NR_umount2, (long)"/system", MNT_FORCE);
@@ -432,7 +453,7 @@ void main_app(int argc, char **argv) {
   ui_print("==================================================");
   ui_print(" NevaOS One UI 9 (Android 17)");
   ui_print(" Target:     Samsung Galaxy Z Fold3 (SM-F926B)");
-  ui_print(" Maintainer: Anh Vinh (@ping2109official)");
+  ui_print(" Maintainer: James Guthrie (@jamesjguthrie)");
   ui_print("==================================================");
   ui_print(" ");
 
@@ -579,6 +600,15 @@ void main_app(int argc, char **argv) {
       ui_print("[+] vbmeta flashed successfully.");
     } else {
       ui_print("[-] Warning: Failed to open vbmeta block device.");
+    }
+  } else if (!vbmeta_dev) {
+    int disabled = vbmeta_is_disabled(vbmeta_paths);
+    if (disabled == 1) {
+      ui_print("[+] vbmeta: verification already disabled, nothing to do.");
+    } else {
+      ui_print("[!] WARNING: vbmeta is read-only here and verification");
+      ui_print("    isn't confirmed as disabled. If the phone won't boot,");
+      ui_print("    flash the separate vbmeta image in Download mode.");
     }
   }
   set_progress(15);

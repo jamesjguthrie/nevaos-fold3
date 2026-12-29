@@ -33,3 +33,8 @@ ramdisk.cpio
 *.txt
 file_contexts
 
+# Bug-report evidence and module READMEs are .txt files: keep them
+!bug-reports/**/*.txt
+
+# Local working notes
+HANDOFF.md

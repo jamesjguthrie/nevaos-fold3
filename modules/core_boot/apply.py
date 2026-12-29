@@ -419,6 +419,10 @@ def apply(context):
                 netd_data[0xCDBC8:0xCDBCC] = bytes.fromhex("01088052")  # mov w1, #0x40 (POSIX_SPAWN_USEVFORK)
                 logger.success("  [-] Patched netd TetherController::startTethering posix_spawn flags (0x140 -> 0x40) for Linux 5.4 dnsmasq spawn")
 
+        else:
+            logger.warn(f"  [!] netd BuildId {actual_build_id} is not the supported {expected_netd_build_id}; "
+                        "initMaps stubs and the dnsmasq spawn fix NOT applied (networking/hotspot will break)")
+
         with open(netd_bin, "wb") as f:
             f.write(netd_data)
 
@@ -518,10 +522,21 @@ rt_tgsigqueueinfo: 1
         patch_file_content(vold_rc, r'^\s*reboot_on_failure\s+reboot,vold-failed\s*$', '# reboot_on_failure reboot,vold-failed')
         logger.success("  [-] Disabled reboot_on_failure in vold.rc")
 
-    # Install bpffake binary to /system/bin/bpfloader
+    # Install the eBPF loader to /system/bin/bpfloader.
+    # nevabpf (bug report 02) starts from bpffake's exact map table but sizes every map from
+    # the BTF in the *active* Tethering module, so Google Play system updates that change map
+    # layouts no longer crash system_server ("Cannot open ingress discard map"). Its stub
+    # programs already return 0, so it needs no stub patch. Source: src/nevabpf/.
+    # bpffake (fixed table) is only a fallback if bin/nevabpf is missing.
     bpfloader_bin = sys_root / "system/bin/bpfloader"
+    nevabpf = bin_dir / "nevabpf"
     fake_bpf = bin_dir / "bpffake"
-    if fake_bpf.exists():
+    if nevabpf.exists():
+        shutil.copy2(nevabpf, bpfloader_bin)
+        bpfloader_bin.chmod(0o755)
+        logger.success("  [-] Installed nevabpf eBPF loader (map layouts from the active Tethering module) to /system/bin/bpfloader")
+    elif fake_bpf.exists():
+        logger.warn("  [!] bin/nevabpf missing; falling back to bpffake (Play system updates will bootloop, see bug report 02)")
         shutil.copy2(fake_bpf, bpfloader_bin)
         bpfloader_bin.chmod(0o755)
         patch_bpfloader_stubs(bpfloader_bin, logger)
@@ -712,7 +727,10 @@ rt_tgsigqueueinfo: 1
             "mkdir -p /cache/neva; "
             f"cp {shim_target} /cache/neva/apex-lib-after-mount.so; "
             "cat /proc/self/mountinfo > /cache/neva/mountinfo.txt; "
-            f"cmp -s {shim_src} {shim_target}; echo $? > /cache/neva/shim-cmp.txt\"\n"
+            # No "$" here: init expands $name as a property before the shell runs, and
+            # rejected the whole command for "$?" (bug report 07).
+            f"cmp -s {shim_src} {shim_target} && echo 0 > /cache/neva/shim-cmp.txt "
+            "|| echo 1 > /cache/neva/shim-cmp.txt\"\n"
         )
         shim_cmd = f"    mount none {shim_src} {shim_target} bind\n" + shim_verify
         if main_init_rc.exists():

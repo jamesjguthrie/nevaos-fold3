@@ -41,6 +41,27 @@ check_dependencies() {
         fi
     done
 
+    # These are only used late in the build, or skipped with a warning, so check them up front.
+    if ! command -v fsck.erofs &>/dev/null; then
+        echo "[-] Error: 'fsck.erofs' is not installed; repacking can't validate images (brew install erofs-utils)."
+        missing=1
+    fi
+    if ! command -v 7z &>/dev/null && ! command -v 7zz &>/dev/null && ! command -v 7za &>/dev/null; then
+        echo "[-] Error: 7-Zip is not installed; the Tethering ringbuf shim would be skipped (brew install sevenzip)."
+        missing=1
+    fi
+    if [ ! -x /opt/homebrew/opt/openjdk/bin/java ]; then
+        echo "[-] Error: Homebrew OpenJDK is not installed; apktool can't run (brew install openjdk)."
+        missing=1
+    fi
+    local lib
+    for lib in $(otool -L "${SCRIPT_DIR}/bin/secilc" 2>/dev/null | awk '/\/opt\/homebrew/ {print $1}'); do
+        if [ ! -e "$lib" ]; then
+            echo "[-] Error: bin/secilc needs ${lib}; the SELinux policy can't be compiled (brew install libsepol)."
+            missing=1
+        fi
+    done
+
     if [ "$missing" -eq 1 ]; then
         exit 1
     fi

@@ -1,0 +1,6 @@
+id=neva_fixes
+name=Bug-Report Fixes (Play System Updates, HALs, Wakelocks, Cover Screen)
+author=Neva Team
+description=Builds the tested fixes from bug-reports/ into the ROM: Google Play system update staging (01) and DNS resolver (03), ISehSem and qccsyshal HAL retry loops (04, 05), boot logger shutdown (06), vendor wakelock shims (10) and cover-screen hs_mode (11). Fix 02 (BPF loader) and 07 are in core_boot.
+version=1.0
+order=45

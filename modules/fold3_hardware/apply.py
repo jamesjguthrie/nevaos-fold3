@@ -39,8 +39,15 @@ def _dex_uleb128(data, off):
     return res, off
 
 
+def _dex_offset_base(data, header_off):
+    """Where a DEX's internal offsets count from. In a v41 container that is the start of the
+    container, not the embedded DEX's own header."""
+    return 0 if bytes(data[header_off + 4:header_off + 7]) >= b"041" else header_off
+
+
 def _dex_read_strings(data, header_off=0):
     string_ids_size, string_ids_off = struct.unpack_from("<II", data, header_off + 56)
+    header_off = _dex_offset_base(data, header_off)
     strings = []
     for i in range(string_ids_size):
         str_data_off = struct.unpack_from("<I", data, header_off + string_ids_off + i * 4)[0]
@@ -75,6 +82,10 @@ def _dex_find_code_items(data, header_off, target_class, target_method):
     method_str_idx = str_idx[target_method]
 
     type_ids_size, type_ids_off = struct.unpack_from("<II", data, header_off + 64)
+    method_ids_size, method_ids_off = struct.unpack_from("<II", data, header_off + 88)
+    class_defs_size, class_defs_off = struct.unpack_from("<II", data, header_off + 96)
+    header_off = _dex_offset_base(data, header_off)  # everything below is an offset lookup
+
     target_type_idx = None
     for i in range(type_ids_size):
         if struct.unpack_from("<I", data, header_off + type_ids_off + i * 4)[0] == class_str_idx:
@@ -83,7 +94,6 @@ def _dex_find_code_items(data, header_off, target_class, target_method):
     if target_type_idx is None:
         return []
 
-    method_ids_size, method_ids_off = struct.unpack_from("<II", data, header_off + 88)
     matching_method_indices = set()
     for i in range(method_ids_size):
         cls_idx, _, name_idx = struct.unpack_from("<HHI", data, header_off + method_ids_off + i * 8)
@@ -92,7 +102,6 @@ def _dex_find_code_items(data, header_off, target_class, target_method):
     if not matching_method_indices:
         return []
 
-    class_defs_size, class_defs_off = struct.unpack_from("<II", data, header_off + 96)
     results = []
     for i in range(class_defs_size):
         c_idx, _, _, _, _, _, class_data_off, _ = struct.unpack_from("<IIIIIIII", data, header_off + class_defs_off + i * 32)
@@ -363,14 +372,18 @@ def patch_services_cover_display_metrics(sys_root, logger):
         infos = zin.infolist()
         entries = {info.filename: zin.read(info.filename) for info in infos}
     changed = False
+    found = False
     for name in sorted(n for n in entries if re.fullmatch(r"classes\d*\.dex", n)):
         new_dex, sites, already = _dex_patch_cover_display_metrics(entries[name])
         if not (sites or already):
             continue
+        found = True
         if new_dex != entries[name]:
             entries[name] = new_dex
             changed = True
         break
+    if not found:
+        logger.warn("  [!] DisplayContent.updateBaseDisplayMetrics not matched; the cover display will be upscaled to 840px")
     if changed:
         tmp_jar = services_jar.parent / "services.jar.tmp"
         with zipfile.ZipFile(tmp_jar, "w") as zout:
