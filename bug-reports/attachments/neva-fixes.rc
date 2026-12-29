@@ -1,0 +1,25 @@
+# Added locally (not part of NevaOS).
+# 1) Fold3 /data sits directly on the raw userdata partition, so apexd's
+#    fiemap/dm-linear staging (default on Android 17) cannot claim it and
+#    Google Play system updates fail. Use loop devices instead. Must be set
+#    before apexd starts so staging and boot activation use the same mode.
+on early-init
+    setprop apexd.config.use_fiemap false
+
+# 2) Disable the NevaOS debug logger (logcat to /cache/neva/boot.log plus
+#    getprop every 2 seconds, forever).
+on property:init.svc.neva_bootlog=running
+    stop neva_bootlog
+
+# 3) NevaOS pins netd's DNS resolver to a copy of the ROM's original Tethering
+#    module in /system/lib64. Use the active Tethering module's resolver
+#    instead, so it matches system_server after a Play system update.
+#    Runs before NevaOS's netbpfload.rc starts netd (init.rc is parsed first).
+#    No-op if the module does not ship the file.
+#    The new resolver dlopens its DNS-over-HTTPS library by name, so mount the
+#    module's copies too, onto empty placeholders from the nevaos_nevabpf
+#    Magisk module (v1.1+). Fails harmlessly if either side is missing.
+on load-bpf-programs
+    mount none /apex/com.android.tethering/lib64/libnetd_resolv.so /system/lib64/libnetd_resolv.so bind
+    mount none /apex/com.android.tethering/lib64/libresolvrs_doh_ffi.so /system/lib64/libresolvrs_doh_ffi.so bind
+    mount none /apex/com.android.tethering/lib64/libresolvrs_doh_ffi_q24.so /system/lib64/libresolvrs_doh_ffi_q24.so bind

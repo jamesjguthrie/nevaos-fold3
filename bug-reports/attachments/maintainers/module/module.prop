@@ -1,0 +1,6 @@
+id=nevaos_maintainers
+name=NevaOS maintainers
+version=v1.0
+versionCode=1
+author=local
+description=Renames "NevaOS maintainer" to "NevaOS maintainers" in NevaOS Settings and lists James Guthrie (@jamesjguthrie) below Anh Vinh.

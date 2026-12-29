@@ -1,0 +1,6 @@
+id=nevaos_wlshim
+name=NevaOS Fold3 vendor wakelock + cover-screen flashing fix
+version=v1.1
+versionCode=2
+author=local
+description=Lets rild, the sensors HAL and other Android 11 vendor services take wakelocks again (via /sys/power/wake_lock), and stops the cover screen flashing after boot (keeps persist.sys.sf.hs_mode at 3).

@@ -1,0 +1,3 @@
+allow magisk vendor_qccsyshal_qti process { transition dyntransition siginh rlimitinh noatsecure }
+allow vendor_qccsyshal_qti magisk fd use
+allow vendor_qccsyshal_qti magisk process sigchld

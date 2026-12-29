@@ -1,0 +1,91 @@
+net_shared/map_clatd_clat_egress4_map owner 0:1000 mode 0660 map type 1 key 8 value 56 max 16 flags 0
+net_shared/map_clatd_clat_ingress6_map owner 0:1000 mode 0660 map type 1 key 36 value 24 max 16 flags 0
+net_shared/map_dscpPolicy_ipv4_dscp_policies_map owner 0:1000 mode 0660 map type 2 key 4 value 48 max 16 flags 0
+net_shared/map_dscpPolicy_ipv6_dscp_policies_map owner 0:1000 mode 0660 map type 2 key 4 value 48 max 16 flags 0
+net_shared/map_dscpPolicy_socket_policy_cache_map owner 0:0 mode 00 map type 6 key 4 value 44 max 32 flags 0
+net_shared/prog_clatd_schedcls_egress4_clat_rawip owner 0:1000 mode 0440 prog type 3
+net_shared/prog_clatd_schedcls_ingress6_clat_ether owner 0:1000 mode 0440 prog type 3
+net_shared/prog_clatd_schedcls_ingress6_clat_rawip owner 0:1000 mode 0440 prog type 3
+net_shared/prog_dscpPolicy_schedcls_set_dscp_ether owner 0:1000 mode 0440 prog type 3
+netd_shared/map_netd_app_uid_stats_map owner 0:3007 mode 060 map type 1 key 4 value 32 max 10000 flags 0
+netd_shared/map_netd_configuration_map owner 0:3007 mode 0460 map type 2 key 4 value 4 max 2 flags 0
+netd_shared/map_netd_cookie_tag_map owner 0:3007 mode 0660 map type 1 key 8 value 8 max 10000 flags 0
+netd_shared/map_netd_data_saver_enabled_map owner 0:3007 mode 0460 map type 2 key 4 value 1 max 1 flags 0
+netd_shared/map_netd_iface_index_name_map owner 0:3007 mode 060 map type 1 key 4 value 16 max 1000 flags 0
+netd_shared/map_netd_iface_stats_map owner 0:3007 mode 060 map type 1 key 4 value 32 max 1000 flags 0
+netd_shared/map_netd_ingress_discard_map owner 0:3007 mode 060 map type 1 key 16 value 8 max 100 flags 0
+netd_shared/map_netd_l4s_accecn_byte_map owner 0:0 mode 0600 map type 9 key 4 value 24 max 128 flags 0
+netd_shared/map_netd_l4s_accecn_ce_map owner 0:0 mode 0600 map type 9 key 4 value 4 max 128 flags 0
+netd_shared/map_netd_l4s_accecn_enabled_map owner 0:3007 mode 060 map type 2 key 4 value 1 max 1 flags 0
+netd_shared/map_netd_l4s_accecn_mss_map owner 0:0 mode 0600 map type 9 key 4 value 2 max 128 flags 0
+netd_shared/map_netd_l4s_conn_counter owner 0:3007 mode 0660 map type 2 key 4 value 4 max 1 flags 0
+netd_shared/map_netd_local_net_access_map owner 0:3007 mode 060 map type 11 key 28 value 1 max 1000 flags 1
+netd_shared/map_netd_local_net_blocked_uid_map owner 0:3007 mode 060 map type 1 key 4 value 1 max 1000 flags 1
+netd_shared/map_netd_local_net_cache_generation_id_map owner 0:3007 mode 0660 map type 2 key 4 value 8 max 1 flags 0
+netd_shared/map_netd_local_net_note_op_cache_map owner 0:3007 mode 060 map type 9 key 4 value 4 max 100 flags 0
+netd_shared/map_netd_local_net_note_op_enabled_map owner 0:3007 mode 060 map type 2 key 4 value 1 max 1 flags 0
+netd_shared/map_netd_local_net_uid_host_allowlist_map owner 0:3007 mode 0660 map type 11 key 28 value 1 max 1000 flags 1
+netd_shared/map_netd_lock_array_test_map owner 0:3007 mode 0660 map type 2 key 4 value 1 max 1 flags 0
+netd_shared/map_netd_lock_hash_test_map owner 0:3007 mode 0660 map type 1 key 4 value 1 max 1 flags 0
+netd_shared/map_netd_loopback_access_cache_map owner 0:3007 mode 060 map type 9 key 12 value 8 max 100 flags 0
+netd_shared/map_netd_loopback_access_metrics_enabled_map owner 0:3007 mode 0460 map type 2 key 4 value 1 max 1 flags 0
+netd_shared/map_netd_loopback_checks_enabled_map owner 0:3007 mode 0660 map type 2 key 4 value 1 max 1 flags 0
+netd_shared/map_netd_netd_pid_map owner 0:3007 mode 0660 map type 2 key 4 value 4 max 1 flags 0
+netd_shared/map_netd_packet_trace_enabled_map owner 0:1000 mode 060 map type 2 key 4 value 1 max 1 flags 0
+netd_shared/map_netd_permission_propagation_enabled_map owner 0:3007 mode 060 map type 2 key 4 value 1 max 1 flags 0
+netd_shared/map_netd_stats_map_A owner 0:3007 mode 0460 map type 1 key 16 value 32 max 5000 flags 0
+netd_shared/map_netd_stats_map_B owner 0:3007 mode 0460 map type 1 key 16 value 32 max 5000 flags 0
+netd_shared/map_netd_uid_counterset_map owner 0:3007 mode 060 map type 1 key 4 value 1 max 4000 flags 0
+netd_shared/map_netd_uid_migration_enabled_map owner 0:3007 mode 0460 map type 2 key 4 value 1 max 1 flags 0
+netd_shared/map_netd_uid_owner_map owner 0:3007 mode 0460 map type 1 key 4 value 8 max 20000 flags 0
+netd_shared/map_netd_uid_permission_chunk_map owner 0:3007 mode 0460 map type 1 key 4 value 1024 max 900 flags 1
+netd_shared/map_netd_uid_permission_map owner 0:3007 mode 0460 map type 1 key 4 value 1 max 6000 flags 0
+netd_shared/map_semSmartHS_etsm_traffic_stats_map owner 0:3007 mode 0660 map type 1 key 4 value 4 max 1024 flags 0
+netd_shared/map_semSmartHS_mbb_mac_data_map owner 0:3007 mode 0660 map type 1 key 4 value 4 max 1024 flags 0
+netd_shared/map_semUidBPF_net_block_uid_map owner 0:3007 mode 0660 map type 1 key 4 value 4 max 1024 flags 0
+netd_shared/map_semUidBPF_oem_uid_owner_map owner 0:3007 mode 0660 map type 1 key 4 value 4 max 1024 flags 0
+netd_shared/map_semUidBPF_simple_uid_lookup_map owner 0:3007 mode 0660 map type 1 key 4 value 4 max 1024 flags 0
+netd_shared/map_semUidBPF_tsm_traffic_stats_map owner 0:3007 mode 0660 map type 1 key 4 value 4 max 1024 flags 0
+netd_shared/map_tcpAccECN_l4s_accecn_ce_map owner 0:3007 mode 0660 map type 1 key 4 value 4 max 1024 flags 0
+netd_shared/map_tosMarker_tos_policy_mobile_map owner 0:3007 mode 0660 map type 1 key 4 value 4 max 1024 flags 0
+netd_shared/prog_netd_bind4_inet4_bind owner 0:0 mode 0440 prog type 1
+netd_shared/prog_netd_bind6_inet6_bind owner 0:0 mode 0440 prog type 1
+netd_shared/prog_netd_cgroupsock_inet_create owner 0:0 mode 0440 prog type 9
+netd_shared/prog_netd_cgroupsockrelease_inet_release owner 0:0 mode 0440 prog type 9
+netd_shared/prog_netd_connect4_inet4_connect owner 0:0 mode 0440 prog type 1
+netd_shared/prog_netd_connect6_inet6_connect owner 0:0 mode 0440 prog type 1
+netd_shared/prog_netd_egress_stats owner 0:0 mode 0440 prog type 8
+netd_shared/prog_netd_getsockopt_prog owner 0:0 mode 0440 prog type 1
+netd_shared/prog_netd_ingress_stats owner 0:0 mode 0440 prog type 8
+netd_shared/prog_netd_recvmsg4_udp4_recvmsg owner 0:0 mode 0440 prog type 1
+netd_shared/prog_netd_recvmsg6_udp6_recvmsg owner 0:0 mode 0440 prog type 1
+netd_shared/prog_netd_schedact_ingress_account owner 0:0 mode 0440 prog type 4
+netd_shared/prog_netd_sendmsg4_udp4_sendmsg owner 0:0 mode 0440 prog type 1
+netd_shared/prog_netd_sendmsg6_udp6_sendmsg owner 0:0 mode 0440 prog type 1
+netd_shared/prog_netd_setsockopt_prog owner 0:0 mode 0440 prog type 1
+netd_shared/prog_netd_skfilter_allowlist_xtbpf owner 0:3005 mode 0440 prog type 1
+netd_shared/prog_netd_skfilter_denylist_xtbpf owner 0:3005 mode 0440 prog type 1
+netd_shared/prog_netd_skfilter_egress_xtbpf owner 0:3005 mode 0440 prog type 1
+netd_shared/prog_netd_skfilter_ingress_xtbpf owner 0:3005 mode 0440 prog type 1
+tethering/map_offload_tether_dev_map owner 0:1073 mode 0660 map type 25 key 4 value 4 max 64 flags 128
+tethering/map_offload_tether_downstream4_map owner 0:1073 mode 0660 map type 1 key 24 value 64 max 1024 flags 0
+tethering/map_offload_tether_downstream6_map owner 0:1073 mode 0660 map type 1 key 28 value 20 max 64 flags 0
+tethering/map_offload_tether_downstream64_map owner 0:1073 mode 0660 map type 1 key 48 value 40 max 1024 flags 0
+tethering/map_offload_tether_error_map owner 0:1073 mode 0440 map type 2 key 4 value 4 max 31 flags 0
+tethering/map_offload_tether_limit_map owner 0:1073 mode 0660 map type 1 key 4 value 8 max 16 flags 0
+tethering/map_offload_tether_stats_map owner 0:1073 mode 0660 map type 1 key 4 value 48 max 16 flags 0
+tethering/map_offload_tether_upstream4_map owner 0:1073 mode 0660 map type 1 key 24 value 64 max 1024 flags 0
+tethering/map_offload_tether_upstream6_map owner 0:1073 mode 0660 map type 1 key 24 value 20 max 64 flags 0
+tethering/map_test_bitmap owner 0:1073 mode 0660 map type 2 key 4 value 8 max 2 flags 0
+tethering/map_test_kernel_stats_map owner 0:1073 mode 0660 map type 2 key 4 value 4 max 2 flags 0
+tethering/map_test_tether_downstream6_map owner 0:1073 mode 0660 map type 1 key 28 value 20 max 16 flags 0
+tethering/map_test_tether2_downstream6_map owner 0:1073 mode 0660 map type 1 key 28 value 20 max 16 flags 0
+tethering/map_test_tether3_downstream6_map owner 0:1073 mode 0660 map type 1 key 28 value 20 max 16 flags 0
+tethering/prog_offload_schedcls_tether_downstream4_ether owner 0:0 mode 0660 prog type 3
+tethering/prog_offload_schedcls_tether_downstream4_rawip owner 0:0 mode 0660 prog type 3
+tethering/prog_offload_schedcls_tether_downstream6_ether owner 0:0 mode 0660 prog type 3
+tethering/prog_offload_schedcls_tether_downstream6_rawip owner 0:0 mode 0660 prog type 3
+tethering/prog_offload_schedcls_tether_upstream4_ether owner 0:0 mode 0660 prog type 3
+tethering/prog_offload_schedcls_tether_upstream4_rawip owner 0:0 mode 0660 prog type 3
+tethering/prog_offload_schedcls_tether_upstream6_ether owner 0:0 mode 0660 prog type 3
+tethering/prog_offload_schedcls_tether_upstream6_rawip owner 0:0 mode 0660 prog type 3
